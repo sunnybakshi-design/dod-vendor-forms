@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DoD Single SKU Validation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #111827;
+      background: #f3f4f6;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 640px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px 24px 32px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+    p.description {
+      margin-top: 4px;
+      margin-bottom: 20px;
+      color: #4b5563;
+      font-size: 0.95rem;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .field span.hint {
+      display: block;
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.2);
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .required::after {
+      content: " *";
+      color: #b91c1c;
+    }
+    .status {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .status.success {
+      display: block;
+      background: #ecfdf3;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .status.info {
+      display: block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: #111827;
+      color: #f9fafb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    .btn:hover {
+      background: #020617;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    small.muted {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DoD Single SKU Validation</h1>
+    <p class="description">
+      Please review the details for this SKU and confirm the information below.
+      If anything is inaccurate (inventory, dimensions, SLA, etc.), update the fields accordingly before submitting.
+    </p>
+
+    <div id="status" class="status"></div>
+
+    <form id="dod-form">
+      <!-- Hidden system fields -->
+      <input type="hidden" id="run_id" name="run_id" />
+      <input type="hidden" id="merchant_id" name="merchant_id" />
+      <input type="hidden" id="form_type" name="form_type" value="single" />
+
+      <div class="field">
+        <label for="basic_details_ok" class="required">
+          Is SKU name, MRP and product info shown in the email correct?
+        </label>
+        <select id="basic_details_ok" name="basic_details_ok" required>
+          <option value="">Select an option</option>
+          <option value="yes">Yes, all correct</option>
+          <option value="no">No, there are changes</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="confirmed_campaign_inventory" class="required">
+          Confirmed available inventory for the campaign (units)
+        </label>
+        <input
+          type="number"
+          id="confirmed_campaign_inventory"
+          name="confirmed_campaign_inventory"
+          min="0"
+          step="1"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="buffer_inventory">
+          Additional buffer inventory (if any)
+        </label>
+        <input
+          type="number"
+          id="buffer_inventory"
+          name="buffer_inventory"
+          min="0"
+          step="1"
+        />
+      </div>
+
+      <div class="field">
+        <label for="dimensions_ok" class="required">
+          Are the product dimensions &amp; weight shown in the email correct?
+        </label>
+        <select id="dimensions_ok" name="dimensions_ok" required>
+          <option value="">Select an option</option>
+          <option value="yes">Yes, all correct</option>
+          <option value="no">No, needs update</option>
+        </select>
+        <span class="hint">
+          If “needs update”, please fill only the fields that have changed.
+        </span>
+      </div>
+
+      <div class="field">
+        <label for="shipment_length_cm">Shipment length (cm)</label>
+        <input
+          type="number"
+          id="shipment_length_cm"
+          name="shipment_length_cm"
+          min="0"
+          step="0.1"
+        />
+      </div>
+
+      <div class="field">
+        <label for="shipment_breadth_cm">Shipment breadth (cm)</label>
+        <input
+          type="number"
+          id="shipment_breadth_cm"
+          name="shipment_breadth_cm"
+          min="0"
+          step="0.1"
+        />
+      </div>
+
+      <div class="field">
+        <label for="shipment_height_cm">Shipment height (cm)</label>
+        <input
+          type="number"
+          id="shipment_height_cm"
+          name="shipment_height_cm"
+          min="0"
+          step="0.1"
+        />
+      </div>
+
+      <div class="field">
+        <label for="shipment_weight_kg">Shipment weight (kg)</label>
+        <input
+          type="number"
+          id="shipment_weight_kg"
+          name="shipment_weight_kg"
+          min="0"
+          step="0.01"
+        />
+      </div>
+
+      <div class="field">
+        <label for="dispatch_sla_days" class="required">
+          Maximum dispatch SLA from your warehouse (in days)
+        </label>
+        <input
+          type="number"
+          id="dispatch_sla_days"
+          name="dispatch_sla_days"
+          min="0"
+          step="1"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="special_instructions">
+          Any packing, handling, or special instructions?
+        </label>
+        <textarea
+          id="special_instructions"
+          name="special_instructions"
+          placeholder="Share any constraints, handling notes, or exceptions here."
+        ></textarea>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">
+        Submit validation
+      </button>
+      <div style="margin-top: 8px;">
+        <small class="muted">
+          Once submitted, your inputs will be recorded for the campaign readiness checks.
+        </small>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ====== CONFIGURE THIS AFTER DOWNLOAD ======
+    // Replace this placeholder with your Google Apps Script Web App URL (or any endpoint)
+    const WEBHOOK_URL = "https://script.google.com/macros/s/YOUR_WEB_APP_ID/exec";
+    // ===========================================
+
+    function getQueryParam(name) {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(name) || "";
+    }
+
+    function showStatus(message, type) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      statusEl.className = "status " + type;
+    }
+
+    (function init() {
+      const runId = getQueryParam("run_id");
+      const merchantId = getQueryParam("merchant_id");
+
+      document.getElementById("run_id").value = runId;
+      document.getElementById("merchant_id").value = merchantId;
+
+      if (!runId || !merchantId) {
+        showStatus(
+          "Missing run_id or merchant_id in the URL. Please contact your POC.",
+          "error"
+        );
+      } else {
+        showStatus("Form linked to campaign run: " + runId, "info");
+      }
+    })();
+
+    document.getElementById("dod-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+
+      const formData = new FormData(e.target);
+      const payload = {};
+
+      for (const [key, value] of formData.entries()) {
+        payload[key] = value;
+      }
+
+      payload["submitted_at"] = new Date().toISOString();
+
+      try {
+        const res = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          console.error("Endpoint error:", res.status, text);
+          showStatus(
+            "We could not submit your response. Please try again or contact your POC.",
+            "error"
+          );
+        } else {
+          showStatus("Thank you! Your response has been submitted successfully.", "success");
+          e.target.reset();
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus(
+          "There was a network error while submitting your response. Please try again.",
+          "error"
+        );
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

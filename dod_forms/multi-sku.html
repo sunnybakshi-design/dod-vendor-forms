@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+en<head>
+  <meta charset="UTF-8" />
+  <title>DoD Multi-SKU Validation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #111827;
+      background: #f3f4f6;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px 24px 32px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+    p.description {
+      margin-top: 4px;
+      margin-bottom: 20px;
+      color: #4b5563;
+      font-size: 0.95rem;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .field span.hint {
+      display: block;
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      padding: 6px 8px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.2);
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .required::after {
+      content: " *";
+      color: #b91c1c;
+    }
+    .btn,
+    .btn-secondary {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    .btn {
+      background: #111827;
+      color: #f9fafb;
+    }
+    .btn:hover {
+      background: #020617;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+    .status {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .status.success {
+      display: block;
+      background: #ecfdf3;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .status.info {
+      display: block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    small.muted {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    thead {
+      background: #f3f4f6;
+    }
+    th,
+    td {
+      border: 1px solid #e5e7eb;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      vertical-align: top;
+    }
+    th {
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td input,
+    td textarea {
+      width: 100%;
+    }
+    .sku-actions {
+      text-align: right;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DoD Multi-SKU Validation</h1>
+    <p class="description">
+      This campaign includes multiple SKUs under the same product. Please confirm SKU-wise inventory and update any incorrect values.
+      Add or edit rows below to reflect the correct details for each SKU.
+    </p>
+
+    <div id="status" class="status"></div>
+
+    <form id="dod-form">
+      <!-- Hidden system fields -->
+      <input type="hidden" id="run_id" name="run_id" />
+      <input type="hidden" id="merchant_id" name="merchant_id" />
+      <input type="hidden" id="form_type" name="form_type" value="multi" />
+
+      <div class="field">
+        <label for="multi_basic_details_ok" class="required">
+          Are the SKUs and MRPs shown in the email broadly correct?
+        </label>
+        <select id="multi_basic_details_ok" name="multi_basic_details_ok" required>
+          <option value="">Select an option</option>
+          <option value="yes_all_correct">Yes, all correct</option>
+          <option value="some_need_correction">Some SKUs / MRPs need correction</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="required">SKU-wise details for this campaign</label>
+        <span class="hint">
+          Please fill one row per SKU. At minimum, provide SKU ID and confirmed available inventory.
+        </span>
+      </div>
+
+      <div class="sku-actions">
+        <button type="button" class="btn-secondary" id="add-sku-btn">+ Add SKU</button>
+      </div>
+
+      <table id="sku-table">
+        <thead>
+          <tr>
+            <th>SKU ID *</th>
+            <th>Merchant SKU</th>
+            <th>SKU Name</th>
+            <th>MRP (₹)</th>
+            <th>Confirmed inv. *</th>
+            <th>Projected inv.</th>
+            <th>Notes / changes</th>
+            <th>Remove</th>
+          </tr>
+        </thead>
+        <tbody id="sku-tbody">
+        </tbody>
+      </table>
+
+      <div class="field">
+        <label for="overall_notes">
+          Any overall comments / constraints for this campaign?
+        </label>
+        <textarea
+          id="overall_notes"
+          name="overall_notes"
+          placeholder="E.g. capacity constraints, black-out dates, or any other notes."
+        ></textarea>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">
+        Submit validation
+      </button>
+      <div style="margin-top: 8px;">
+        <small class="muted">
+          Your SKU-wise inputs will be used to finalize inventory and campaign readiness.
+        </small>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ====== CONFIGURE THIS AFTER DOWNLOAD ======
+    // Replace this placeholder with your Google Apps Script Web App URL (or any endpoint)
+    const WEBHOOK_URL = "https://script.google.com/macros/s/YOUR_WEB_APP_ID/exec";
+    // ===========================================
+
+    function getQueryParam(name) {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(name) || "";
+    }
+
+    function showStatus(message, type) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      statusEl.className = "status " + type;
+    }
+
+    function createSkuRow() {
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td><input type="text" class="sku_id" required /></td>
+        <td><input type="text" class="merchant_sku" /></td>
+        <td><input type="text" class="sku_name" /></td>
+        <td><input type="number" class="mrp" min="0" step="0.01" /></td>
+        <td><input type="number" class="confirmed_inventory" min="0" step="1" required /></td>
+        <td><input type="number" class="projected_inventory" min="0" step="1" /></td>
+        <td><textarea class="notes" rows="2"></textarea></td>
+        <td style="text-align:center;">
+          <button type="button" class="btn-secondary btn-remove">X</button>
+        </td>
+      `;
+
+      tr.querySelector(".btn-remove").addEventListener("click", () => {
+        tr.remove();
+      });
+
+      return tr;
+    }
+
+    (function init() {
+      const runId = getQueryParam("run_id");
+      const merchantId = getQueryParam("merchant_id");
+
+      document.getElementById("run_id").value = runId;
+      document.getElementById("merchant_id").value = merchantId;
+
+      if (!runId || !merchantId) {
+        showStatus(
+          "Missing run_id or merchant_id in the URL. Please contact your POC.",
+          "error"
+        );
+      } else {
+        showStatus("Form linked to campaign run: " + runId, "info");
+      }
+
+      const tbody = document.getElementById("sku-tbody");
+      tbody.appendChild(createSkuRow());
+
+      document.getElementById("add-sku-btn").addEventListener("click", () => {
+        tbody.appendChild(createSkuRow());
+      });
+    })();
+
+    document.getElementById("dod-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+
+      const rows = Array.from(document.querySelectorAll("#sku-tbody tr"));
+      if (rows.length === 0) {
+        showStatus("Please add at least one SKU row.", "error");
+        btn.disabled = false;
+        return;
+      }
+
+      const skuUpdates = [];
+      for (const row of rows) {
+        const skuId = row.querySelector(".sku_id").value.trim();
+        const confirmed = row.querySelector(".confirmed_inventory").value.trim();
+
+        if (!skuId || !confirmed) {
+          showStatus(
+            "Each SKU row must have SKU ID and confirmed inventory. Please check your entries.",
+            "error"
+          );
+          btn.disabled = false;
+          return;
+        }
+
+        skuUpdates.push({
+          sku_id: skuId,
+          merchant_sku: row.querySelector(".merchant_sku").value.trim(),
+          sku_name: row.querySelector(".sku_name").value.trim(),
+          mrp: row.querySelector(".mrp").value.trim(),
+          confirmed_inventory: confirmed,
+          projected_inventory: row.querySelector(".projected_inventory").value.trim(),
+          notes: row.querySelector(".notes").value.trim()
+        });
+      }
+
+      const payload = {
+        run_id: document.getElementById("run_id").value,
+        merchant_id: document.getElementById("merchant_id").value,
+        form_type: "multi",
+        multi_basic_details_ok: document.getElementById("multi_basic_details_ok").value,
+        sku_updates: skuUpdates,
+        overall_notes: document.getElementById("overall_notes").value.trim(),
+        submitted_at: new Date().toISOString()
+      };
+
+      try {
+        const res = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          console.error("Endpoint error:", res.status, text);
+          showStatus(
+            "We could not submit your response. Please try again or contact your POC.",
+            "error"
+          );
+        } else {
+          showStatus("Thank you! Your response has been submitted successfully.", "success");
+          document.getElementById("multi_basic_details_ok").value = "";
+          document.getElementById("overall_notes").value = "";
+          const tbody = document.getElementById("sku-tbody");
+          tbody.innerHTML = "";
+          tbody.appendChild(createSkuRow());
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus(
+          "There was a network error while submitting your response. Please try again.",
+          "error"
+        );
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
